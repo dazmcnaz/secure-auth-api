@@ -21,11 +21,7 @@ const register = async (req, res) =>
 
         res.status(201).json({
             message: 'User registered',
-            data: {
-                id: user._id,
-                email: user.email,
-                role: user.role
-            }
+            user: { id: user._id, email: user.email, role: user.role }
         });
     } 
     catch (error) 
