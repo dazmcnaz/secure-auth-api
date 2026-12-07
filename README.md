@@ -6,7 +6,7 @@ A REST API for user registration, login and role-based access. It is built with 
 It covers the core security layers, from bcrypt password hashing and JWTs in httpOnly cookies to admin-only routes.
 It's tested with Jest and Supertest, runs in Docker, and every push is checked by GitHub Actions.
 
-Live demo: https://secure-auth-api-spyi.onrender.com
+Live demo: https://secure-auth-api-spyi.onrender.com/health
 > It is live on the free tier: sleeps after 15 minutes idle and the first request after this takes around a minute.
 
 ---
@@ -118,7 +118,6 @@ __tests__/auth.test.js
 - Azure deployment (chose Render due to free accessibility)
 - Redis store for rate limiting across instances
 - Logout and token refresh
-- A /health route, with Docker HEALTHCHECK
 - An account lockout and MFA
 - Additional integration tests: *admin delete route* and any other endpoints added in the future
 
