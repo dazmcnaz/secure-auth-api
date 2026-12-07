@@ -2,6 +2,8 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
+const DUMMY_HASH = bcrypt.hashSync('timing-equaliser', 12);
+
 const register = async (req, res, next) =>
 {
     try
@@ -25,17 +27,17 @@ const register = async (req, res, next) =>
         });
     } 
     catch (err)
-{
-    if (err.code === 11000)
     {
-        return res.status(409).json({ error: 'User already exists' });
+        if (err.code === 11000)
+        {
+            return res.status(409).json({ error: 'User already exists' });
+        }
+
+        return next(err);
     }
-
-    return next(err);
-}
 }
 
-const login = async (req, res) =>
+const login = async (req, res, next) =>
 {
     try
     {
@@ -43,7 +45,9 @@ const login = async (req, res) =>
 
         const user = await User.findOne({ email }).select('+passwordHash');
 
-        if (!user || !(await bcrypt.compare(password, user.passwordHash)))
+        const passwordOk = await bcrypt.compare(password, user ? user.passwordHash : DUMMY_HASH);
+
+        if (!user || !passwordOk)
         {
             return res.status(401).json({ error: 'Invalid credentials' });
         }
@@ -66,9 +70,9 @@ const login = async (req, res) =>
             user: { id: user._id, email: user.email, role: user.role }
         });
     }
-    catch(err)
+    catch (err)
     {
-        return res.status(500).json({ error: 'Internal server error.'});
+        return next(err);
     }
 }
 
