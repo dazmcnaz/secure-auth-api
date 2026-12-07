@@ -104,7 +104,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request.
 - `PORT` comes from the platform.
 - `TRUST_PROXY_HOPS=3` because the chain is Cloudflare &rarr; Render's load balancer &rarr; app.
   - The rate limiter sees the real client IP, not the load balancer's.
-- MongoDB Atlas free cluster, separate prod database and least-privilege user.
+- MongoDB Atlas free cluster, separate prod database and least-privilege user. Network access limited to Render's outbound IP ranges - password and TLS remain as main protection.
 
 ---
 
