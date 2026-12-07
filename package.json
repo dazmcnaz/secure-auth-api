@@ -1,10 +1,13 @@
 {
   "name": "secure-auth-api",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Secure REST API for registration, login and role-based access (Express, MongoDB, JWT cookies)",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
     "test": "jest --runInBand"
   },
   "jest": {
