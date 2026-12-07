@@ -7,6 +7,8 @@ const userRoutes = require('./routes/users');
 
 const app = express();
 
+app.set('trust proxy', 1);
+
 app.use(helmet());
 app.use(cors({ 
     origin: process.env.CLIENT_ORIGIN, 
