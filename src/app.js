@@ -7,7 +7,11 @@ const userRoutes = require('./routes/users');
 
 const app = express();
 
-app.set('trust proxy', 1);
+app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 1));
+
+if (process.env.EXPOSE_IP === 'true') {
+  app.get('/ip', (req, res) => res.json({ ip: req.ip, xff: req.headers['x-forwarded-for'] }));
+}
 
 app.use(helmet());
 app.use(cors({ 
