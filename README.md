@@ -6,6 +6,11 @@ A REST API for user registration, login and role-based access. It is built with 
 It covers the core security layers, from bcrypt password hashing and JWTs in httpOnly cookies to admin-only routes.
 It's tested with Jest and Supertest, runs in Docker, and every push is checked by GitHub Actions.
 
+Live demo: https://secure-auth-api-spyi.onrender.com
+> It is live on the free tier: sleeps after 15 minutes idle and the first request after this takes around a minute.
+
+---
+
 ## Security, layer by layer
 
 | Layer | What it does | Where |
@@ -22,6 +27,8 @@ It's tested with Jest and Supertest, runs in Docker, and every push is checked b
 
 HttpOnly cookie was chosen over localStorage for the token to block JavaScript from reading the token. This protects it from theft during XSS attacks. Cookies bring CSRF risk instead, which `SameSite=Strict` handles.
 
+---
+
 ## Endpoints
 
 | Method | Path | Auth | Success | Errors |
@@ -30,6 +37,8 @@ HttpOnly cookie was chosen over localStorage for the token to block JavaScript f
 | POST | `/api/auth/login` | None | 200 `{ user }` and sets the `token` cookie | 400 invalid input, 401 invalid credentials, 429 rate limited |
 | GET | `/api/users/me` | Logged in | 200 `{ user: { id, email, role } }` | 401 no or invalid token, 404 user deleted |
 | DELETE | `/api/users/:id` | Admin | 204 | 400 invalid id, 401, 403 not admin, 404 not found |
+
+---
 
 ## Run locally
 
@@ -57,6 +66,8 @@ docker run --rm -p 3000:3000 --env-file .env \
 
 The image is multi-stage, installs production dependencies only (`npm ci --omit=dev`) and runs as the non-root `node` user. Secrets are passed in at run time, never baked into the image.
 
+---
+
 ## Tests and CI
 
 ```bash
@@ -72,6 +83,21 @@ Integration tests with Jest and Supertest run against a separate `secure-auth-ap
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request. It starts a MongoDB service container, runs `npm ci` and `npm test`, then checks that the Docker image builds.
 
+---
+
+## Deployment
+
+- Render web service built from the Dockerfile (free tier). Auto-deploys on push to `main` after CI passes.
+- Environment variables set in the dashboard:
+  - Secrets: `JWT_SECRET`, `MONGO_URI`
+  - Config: `CLIENT_ORIGIN`, `EXPOSE_IP`, `NODE_ENV`, `TRUST_PROXY_HOPS`
+- `PORT` comes from the platform.
+- `TRUST_PROXY_HOPS=3` because the chain is Cloudflare &rarr; Render's load balancer &rarr; app.
+  - The rate limiter sees the real client IP, not the load balancer's.
+- MongoDB Atlas free cluster, separate prod database and least-privilege user.
+
+---
+
 ## Project structure
 
 ```
@@ -85,8 +111,12 @@ src/
 __tests__/auth.test.js
 ```
 
+---
+
 ## What I'd add next
 
+- Azure deployment (chose Render due to free accessibility)
+- Redis store for rate limiting across instances
 - Logout and token refresh
 - A /health route, with Docker HEALTHCHECK
 - An account lockout and MFA
