@@ -24,6 +24,8 @@ Live demo: https://secure-auth-api-spyi.onrender.com/health
 | Authentication | 15-minute JWT (`sub`, `role`, HS256) in an `httpOnly`, `SameSite=Strict` cookie (`Secure` in production); same 401 message for a wrong email or password | `src/controllers/authController.js` |
 | Authorisation | `protect` verifies the token (401 if missing or invalid); `requireRole('admin')` checks the role (403 if wrong) | `src/middleware/authMiddleware.js` |
 | Errors | Generic 500 with no stack trace; malformed JSON returns 400 | `src/app.js` |
+| Enumeration | Login always runs a bcrypt compare against a `DUMMY_HASH` so that response time doesn't reveal existing accounts. | `src/controllers/authController.js` |
+| Race conditions | Unique index on email so that a duplicate-key error (`11000`) is returned as 409. | `src/controllers/authController.js`, `src/models/User.js` |
 
 HttpOnly cookie was chosen over localStorage for the token to block JavaScript from reading the token. This protects it from theft during XSS attacks. Cookies bring CSRF risk instead, which `SameSite=Strict` handles.
 
@@ -37,6 +39,7 @@ HttpOnly cookie was chosen over localStorage for the token to block JavaScript f
 | POST | `/api/auth/login` | None | 200 `{ user }` and sets the `token` cookie | 400 invalid input, 401 invalid credentials, 429 rate limited |
 | GET | `/api/users/me` | Logged in | 200 `{ user: { id, email, role } }` | 401 no or invalid token, 404 user deleted |
 | DELETE | `/api/users/:id` | Admin | 204 | 400 invalid id, 401, 403 not admin, 404 not found |
+| GET | `/health` | None | 200 `{ status: 'ok' }` | none |
 
 ---
 
@@ -66,6 +69,8 @@ docker run --rm -p 3000:3000 --env-file .env \
 
 The image is multi-stage, installs production dependencies only (`npm ci --omit=dev`) and runs as the non-root `node` user. Secrets are passed in at run time, never baked into the image.
 
+A `HEALTHCHECK` calls `/health` every 30 seconds; `docker ps` shows the container as **(healthy)** once it passes.
+
 ---
 
 ## Tests and CI
@@ -80,6 +85,9 @@ Integration tests with Jest and Supertest run against a separate `secure-auth-ap
 - a query operator in place of the email returns 400
 - a wrong password returns 401 and sets no cookie
 - `/api/users/me` returns 401 without a cookie and 200 after logging in
+- `GET /health` returns 200
+- non-admin deleting returns 403 and admin returns 204 (confirm user is gone)
+- invalid id returns 400 and unknown id returns 404 
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request. It starts a MongoDB service container, runs `npm ci` and `npm test`, then checks that the Docker image builds.
 
@@ -88,9 +96,11 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request.
 ## Deployment
 
 - Render web service built from the Dockerfile (free tier). Auto-deploys on push to `main` after CI passes.
+- Render health check path is `/health` so a broken deploy never replaces a working one.
 - Environment variables set in the dashboard:
   - Secrets: `JWT_SECRET`, `MONGO_URI`
   - Config: `CLIENT_ORIGIN`, `EXPOSE_IP`, `NODE_ENV`, `TRUST_PROXY_HOPS`
+- `EXPOSE_IP=true` turns on a temporary /ip route to check the proxy chain (off in production).
 - `PORT` comes from the platform.
 - `TRUST_PROXY_HOPS=3` because the chain is Cloudflare &rarr; Render's load balancer &rarr; app.
   - The rate limiter sees the real client IP, not the load balancer's.
@@ -119,7 +129,7 @@ __tests__/auth.test.js
 - Redis store for rate limiting across instances
 - Logout and token refresh
 - An account lockout and MFA
-- Additional integration tests: *admin delete route* and any other endpoints added in the future
+- Add readiness check that pings MongoDB
 
 ## Tech
 
