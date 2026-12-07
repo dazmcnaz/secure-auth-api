@@ -2,7 +2,7 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
-const register = async (req, res) =>
+const register = async (req, res, next) =>
 {
     try
     {
@@ -24,10 +24,15 @@ const register = async (req, res) =>
             user: { id: user._id, email: user.email, role: user.role }
         });
     } 
-    catch (error) 
+    catch (err)
+{
+    if (err.code === 11000)
     {
-        return res.status(500).json({ error: 'Internal server error.'});
+        return res.status(409).json({ error: 'User already exists' });
     }
+
+    return next(err);
+}
 }
 
 const login = async (req, res) =>
